@@ -1,0 +1,133 @@
+ETHOS Framework – Alignment System Documentation
+
+Purpose
+
+The AlignmentSystem calculates the moral impact of a kill and updates
+the player’s alignment value.
+
+The alignment value is stored in the global variable:
+
+ETHOS_Value
+
+Alignment Range
+
+Minimum alignment: -500 Maximum alignment: +500
+
+All alignment changes are clamped to this range.
+
+Alignment Calculation
+
+When a kill is processed:
+
+points = DefaultPoints + RaceRules + KeywordRules + FactionRules
+
+If the final point value is 0, no alignment change occurs.
+
+Default Kill Values
+
+Guards
+
+Guard kill: -75
+
+Humanoid NPCs
+
+If actor has keyword ActorTypeNPC AND is not hostile to the player:
+
+-20
+
+Hostile Enemies
+
+The following factions give:
+
++1
+
+BanditFaction ForswornFaction DraugrFaction VampireFaction
+WarlockFaction NecromancerFaction
+
+Creature Races
+
+FalmerRace +1 HagravenRace +10 SprigganRace +2 DragonPriestRace +10
+WerewolfBeastRace +1 FrostbiteSpiderRace +1 FrostbiteSpiderLargeRace +1
+FrostbiteSpiderGiantRace +1 ChaurusRace +1
+
+INI Rule System
+
+Alignment rules can be expanded using INI files.
+
+Directory:
+
+Data/SKSE/Plugins/ETHOS/Alignment/
+
+All .ini files in this directory are loaded automatically.
+
+INI Sections
+
+[RaceRules] [KeywordRules] [FactionRules]
+
+INI Syntax
+
+Example:
+
+[RaceRules] DragonRace = 10 FalmerRace = 1
+
+[KeywordRules] ActorTypeUndead = 5
+
+[FactionRules] BanditFaction = 2
+
+Multiple INI Files
+
+Multiple INI files can exist in the directory. They are loaded
+alphabetically.
+
+Rules from all files are combined.
+
+Rule Behavior
+
+Rules are additive.
+
+Example:
+
+RaceRule = +2 FactionRule = +3
+
+Final points = +5
+
+Keyword Detection
+
+Keywords are checked on three levels:
+
+Actor ActorBase Race
+
+This ensures compatibility with many modded NPCs.
+
+Global Update
+
+Alignment change:
+
+newValue = clamp(oldValue + points, -500, 500)
+
+After updating the value:
+
+ThresholdSystem::Evaluate(newValue)
+
+is called.
+
+This allows external systems to react to alignment changes.
+
+Current Alignment Access
+
+Function:
+
+AlignmentSystem::GetCurrentAlignment()
+
+Returns the current ETHOS_Value.
+
+Performance
+
+The system only runs when kills occur. All rule lookups are lightweight.
+
+Save Safety
+
+The alignment value is stored in a Skyrim GlobalVariable. No actor
+references are stored.
+
+This makes the system safe for saves.

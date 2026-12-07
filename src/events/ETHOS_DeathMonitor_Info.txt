@@ -1,0 +1,84 @@
+ETHOS Framework – DeathMonitor Documentation
+
+Purpose
+
+The DeathMonitor is responsible for detecting when an actor dies and
+determining whether the player is responsible for that kill. If the kill
+is attributed to the player (directly or indirectly), the system
+forwards the victim to the AlignmentSystem.
+
+Event Source
+
+The system listens to: TESDeathEvent
+
+Registration: ScriptEventSourceHolder -> AddEventSink
+
+Kill Attribution Logic
+
+A kill counts as a PLAYER KILL if one of the following is true:
+
+1.  killer == Player
+2.  killer->IsPlayerTeammate() (followers)
+3.  killer->GetCommandingActor() == Player (summons / commanded actors)
+
+Projectile / Explosion Edgecase
+
+If actorKiller is null, the system checks:
+
+actorCause
+
+This helps detect kills caused by: - spells - explosions - rune traps -
+projectile magic
+
+Ignored Deaths
+
+The following victims are ignored and will NOT count as kills:
+
+-   Essential actors
+-   Protected actors
+-   Ghost actors
+-   Actors currently in Bleedout state
+-   Player teammates (followers)
+-   Actors without valid ActorBase
+-   Any death where the killer cannot be resolved
+
+Duplicate Death Protection
+
+Skyrim can fire multiple TESDeathEvent events for the same death.
+
+To prevent duplicate processing:
+
+unordered_set g_processedDeaths
+
+If a FormID was already processed, the event is ignored.
+
+Cache Limit
+
+The cache automatically resets if it grows above:
+
+2000 entries
+
+This prevents memory growth during long play sessions.
+
+Limitations / Edgecases
+
+The system may not detect kills caused by:
+
+-   environmental fall damage
+-   physics knockback deaths
+-   some trap kills
+-   cases where both actorKiller and actorCause are null
+
+These cases are rare but possible in Skyrim.
+
+Performance
+
+The system runs only on TESDeathEvent. Cost per event is extremely
+small.
+
+Save Safety
+
+The system stores only FormIDs in memory. No Actor references are
+persisted.
+
+This makes the system completely safe for saves.

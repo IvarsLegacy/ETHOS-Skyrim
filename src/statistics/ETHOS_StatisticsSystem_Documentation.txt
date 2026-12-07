@@ -1,0 +1,147 @@
+ETHOS Statistics System – Documentation
+
+Purpose
+
+The StatisticsSystem tracks kill statistics for the player during
+gameplay. Each time a kill is registered, the system categorizes the
+victim and increments different statistic counters.
+
+The system is designed to be: - lightweight - crash safe - memory safe -
+extremely fast
+
+It does NOT store data in save files. All statistics exist only in
+plugin memory. They reset when the game restarts unless another system
+persists them.
+
+Core File Responsibilities
+
+StatisticsSystem.cpp / .h - Runtime logic - Kill registration - Stat
+counting - Enable/disable control - Rule resolution
+
+StatisticsDefinitions.cpp / .h - Defines ALL statistic categories -
+Defines all race and faction rules - Provides debug names for stats
+
+Enable / Disable System
+
+The statistics system can be toggled using the global:
+
+ETHOS_StatisticsEnabled
+
+Behavior:
+
+value > 0 → statistics enabled value <= 0 → statistics disabled
+
+When the system transitions from enabled → disabled: all statistics are
+automatically reset.
+
+Statistics Stored
+
+The system stores counters in an internal array:
+
+StatArray (std::array)
+
+Each stat is indexed using the StatId enum.
+
+Overflow protection is implemented: stats cannot exceed INT_MAX.
+
+Statistics Categories
+
+General TotalKills
+
+Humanoid Hostile Enemies BanditsKilled ForswornKilled VampiresKilled
+WarlocksKilled NecromancersKilled GuardsKilled
+
+Civilian CiviliansKilled
+
+Undead DraugrKilled SkeletonsKilled DragonPriestsKilled
+
+Creatures FalmerKilled ChaurusKilled SpidersKilled TrollsKilled
+GiantsKilled SabreCatsKilled IceWraithsKilled SpriggansKilled
+HagravensKilled DremoraKilled AtronachsKilled DragonsKilled
+WerewolvesKilled
+
+Animals (Specific) ChickensKilled DogsKilled FoxesKilled RabbitsKilled
+DeerKilled GoatsKilled CowsKilled HorsesKilled
+
+Animals (Aggregate) AnimalsKilled
+
+Race Tracking Rules
+
+The following races are tracked:
+
+DragonPriestRace FalmerRace ChaurusRace FrostbiteSpiderRace
+FrostbiteSpiderLargeRace FrostbiteSpiderGiantRace TrollRace GiantRace
+SabreCatRace IceWraithRace SprigganRace HagravenRace DremoraRace
+FlameAtronachRace FrostAtronachRace StormAtronachRace DragonRace
+WerewolfBeastRace
+
+Animal Races:
+
+ChickenRace DogRace FoxRace RabbitRace DeerRace GoatRace CowRace
+HorseRace
+
+Faction Tracking Rules
+
+The following factions are tracked:
+
+BanditFaction ForswornFaction VampireFaction WarlockFaction
+NecromancerFaction DraugrFaction SkeletonFaction
+
+Keyword Tracking
+
+Keyword rules exist in the system but are currently unused. The system
+supports tracking via keywords in the future.
+
+Keyword detection checks:
+
+Actor ActorBase Race
+
+Kill Processing Flow
+
+When RegisterKill(victim) is called:
+
+1.  Check if statistics system is enabled
+2.  Initialize rule mappings if needed
+3.  Increment TotalKills
+4.  Check Guard flag
+5.  Apply faction rules
+6.  Apply race rules
+7.  Apply keyword rules
+8.  If animal race matched → increment AnimalsKilled
+9.  Check civilian logic
+
+Civilian Detection Logic
+
+A kill counts as a civilian kill if:
+
+Actor has keyword ActorTypeNPC AND Actor is not hostile to the player
+AND Actor was not matched by hostile humanoid rules
+
+Design Characteristics
+
+The system intentionally allows additive categorization.
+
+Example: A bandit who is also a vampire could increment:
+
+BanditsKilled VampiresKilled
+
+This behavior is intentional.
+
+Performance
+
+The system is extremely lightweight.
+
+All EditorID lookups are resolved once during initialization. Runtime
+operations are simple pointer comparisons and array increments.
+
+Memory Safety
+
+No actor references are stored permanently. No dynamic memory is used
+for statistics storage.
+
+This makes the system safe for long play sessions.
+
+Debugging
+
+Missing races, factions, or keywords are logged to help detect load
+order issues.
